@@ -1880,7 +1880,10 @@ frame:SetScript("OnEvent", function(_, event, unit)
             local n = UnitName and UnitName("player")
             if db and db.characters and n then
                 for _, r in pairs(db.characters) do
-                    if type(r) == "table" and r.name == n then
+                    -- Guard against sub-tables (inventory items etc that also
+                    -- have a "name" field). A character record always has a
+                    -- schemaVersion field; item stacks do not.
+                    if type(r) == "table" and r.schemaVersion and r.name == n then
                         r.capturedAt = time()
                         break
                     end
