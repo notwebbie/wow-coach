@@ -1876,28 +1876,27 @@ frame:SetScript("OnEvent", function(_, event, unit)
         collector.captureRecipes()
         return
     end
-    if recipeEvent[event] then
-        -- registered but not a capture trigger (e.g. TRADE_SKILL_SHOW on
-        -- the modern client fires before IsTradeSkillReady is true).
-        -- Fall through to pending = true so a full capture is still queued.
-    else
-    if bankEvent[event] then
-        if event == "BANKFRAME_CLOSED" then
-            bankIsOpen = false
+    -- TRADE_SKILL_SHOW is registered but must not capture (list not ready yet
+    -- on the modern client). It still falls through to pending = true below
+    -- so the full capture is queued when the throttle next fires.
+    if not recipeEvent[event] then
+        if bankEvent[event] then
+            if event == "BANKFRAME_CLOSED" then
+                bankIsOpen = false
+                return
+            end
+            -- Only the frame opening proves the bank is readable. A slot-changed
+            -- event can fire when it is not — moving a stack while the window is
+            -- shut, for one — and reading then returns the empty answer that would
+            -- erase a real holding. So the flag gates, and the slot events only
+            -- refresh a bank already known to be open.
+            if event == "BANKFRAME_OPENED" then bankIsOpen = true end
+            if bankIsOpen then collector.captureBank() end
             return
         end
-        -- Only the frame opening proves the bank is readable. A slot-changed
-        -- event can fire when it is not — moving a stack while the window is
-        -- shut, for one — and reading then returns the empty answer that would
-        -- erase a real holding. So the flag gates, and the slot events only
-        -- refresh a bank already known to be open.
-        if event == "BANKFRAME_OPENED" then bankIsOpen = true end
-        if bankIsOpen then collector.captureBank() end
-        return
+        -- PLAYER_XP_UPDATE carries the unit that changed; ignore everyone else.
+        if event == "PLAYER_XP_UPDATE" and unit ~= "player" then return end
     end
-    -- PLAYER_XP_UPDATE carries the unit that changed; ignore everyone else.
-    if event == "PLAYER_XP_UPDATE" and unit ~= "player" then return end
-    end -- closes the recipeEvent else
     if vitalsEvent[event] then collector.captureVitals() end
     -- Arriving in the world is a reason to capture, not a moment to. The
     -- client fires these as the loading screen lifts, before bag and item data
