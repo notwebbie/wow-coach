@@ -1868,6 +1868,18 @@ frame:SetScript("OnEvent", function(_, event, unit)
         -- logout snapshot.
         leaving, pending, sinceFlush, bankIsOpen = true, false, 0, false
         vitalsDue = nil
+        -- Stamp capturedAt so the file is not stale when it is written at
+        -- logout. The C_Timer.After pump fires every THROTTLE_SECONDS but the
+        -- file write races it; a zero-delay timer queued here runs in the
+        -- same frame before the file is written, ensuring capturedAt is fresh.
+        -- captureVitals is not called here because UnitXPMax returns 0 during
+        -- teardown; only the timestamp is written.
+        if event == "PLAYER_LOGOUT" and C_Timer and C_Timer.After then
+            C_Timer.After(0, function()
+                local r = currentRecord()
+                if r then r.capturedAt = time() end
+            end)
+        end
         return
     end
     if event == "PLAYER_ENTERING_WORLD" then leaving = false end
