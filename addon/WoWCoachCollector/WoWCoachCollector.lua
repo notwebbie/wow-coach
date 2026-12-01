@@ -1969,6 +1969,26 @@ if C_Timer and C_Timer.NewTicker then
     end)
 end
 
+-- /wcc debug — prints the capture state to the chat frame so the cause
+-- of a frozen capturedAt can be diagnosed without looking at files.
+SLASH_WOWCOACH1 = "/wcc"
+SlashCmdList["WOWCOACH"] = function()
+    local record, flavor, interface, realm, name = currentRecord()
+    if not record then
+        print("|cffff4444WoWCoach debug:|r currentRecord() = nil")
+        local rn = GetRealmName and GetRealmName() or "nil"
+        local n, sn = UnitName and UnitName("player") or "nil", ""
+        print("  GetRealmName='" .. rn .. "'  UnitName='" .. tostring(n) .. "' '" .. tostring(sn) .. "'")
+    else
+        print("|cff44ff44WoWCoach debug:|r record found")
+        print("  realm='" .. tostring(realm) .. "' name='" .. tostring(name) .. "'")
+        print("  capturedAt=" .. tostring(record.capturedAt) .. " vitalsAt=" .. tostring(record.vitalsAt))
+        print("  pending=" .. tostring(pending) .. " leaving=" .. tostring(leaving))
+        record.capturedAt = nil
+        local ok = collector.capture()
+        print("  capture() ok=" .. tostring(ok) .. " capturedAt=" .. tostring(record.capturedAt))
+    end
+end
 collector.SCHEMA_VERSION = SCHEMA_VERSION
 collector.frame = frame
 collector.gameFlavor = gameFlavor

@@ -54,6 +54,7 @@ function UnitClass(unit) assert(unit == "player") return "Mage", "MAGE", 8 end
 function UnitRace(unit) assert(unit == "player") return "Human", "Human", 1 end
 function UnitFactionGroup(unit) assert(unit == "player") return "Alliance" end
 function GetRealZoneText() return "Test Zone" end
+SlashCmdList = SlashCmdList or {}
 function GetSubZoneText() return "Test Subzone" end
 function GetBindLocation() return "Test Inn" end
 function UnitLevel(unit) assert(unit == "player") return world.level end

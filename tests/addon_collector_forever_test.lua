@@ -42,6 +42,7 @@ function UnitClass(unit) assert(unit == "player") return "Mage", "MAGE", 8 end
 function UnitRace(unit) assert(unit == "player") return "Troll", "Troll", 8 end
 function UnitFactionGroup(unit) assert(unit == "player") return "Horde" end
 function GetRealZoneText() return world.zone or "Durotar" end
+SlashCmdList = SlashCmdList or {}
 function GetSubZoneText() return world.subzone or "Valley of Trials" end
 function GetBindLocation() return "Sen'jin Village" end
 function UnitLevel(unit) assert(unit == "player") return world.level end
