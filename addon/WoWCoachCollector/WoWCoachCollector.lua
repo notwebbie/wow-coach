@@ -1878,9 +1878,9 @@ frame:SetScript("OnEvent", function(_, event, unit)
     end
     if recipeEvent[event] then
         -- registered but not a capture trigger (e.g. TRADE_SKILL_SHOW on
-        -- the modern client fires before IsTradeSkillReady is true)
-        return
-    end
+        -- the modern client fires before IsTradeSkillReady is true).
+        -- Fall through to pending = true so a full capture is still queued.
+    else
     if bankEvent[event] then
         if event == "BANKFRAME_CLOSED" then
             bankIsOpen = false
@@ -1897,6 +1897,7 @@ frame:SetScript("OnEvent", function(_, event, unit)
     end
     -- PLAYER_XP_UPDATE carries the unit that changed; ignore everyone else.
     if event == "PLAYER_XP_UPDATE" and unit ~= "player" then return end
+    end -- closes the recipeEvent else
     if vitalsEvent[event] then collector.captureVitals() end
     -- Arriving in the world is a reason to capture, not a moment to. The
     -- client fires these as the loading screen lifts, before bag and item data
