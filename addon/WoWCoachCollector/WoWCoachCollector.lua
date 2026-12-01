@@ -1875,22 +1875,16 @@ frame:SetScript("OnEvent", function(_, event, unit)
         -- down. Walk the characters table for the matching name: it avoids
         -- rebuilding the key (which calls gameFlavor/GetBuildInfo) and works
         -- on both clients regardless of how realm is currently encoded.
-        if event == "PLAYER_LOGOUT" then
-            local db = _G["WoWCoachCollectorDB"]
-            local n = UnitName and UnitName("player")
-            if db and db.characters and n then
-                for _, r in pairs(db.characters) do
-                    -- Guard against sub-tables (inventory items etc that also
-                    -- have a "name" field). A character record always has a
-                    -- schemaVersion field; item stacks do not.
-                    -- UnitName at logout returns only the first name ("Tovin")
-                    -- but the stored name includes the surname ("Tovin Dawnhollow").
-                    -- Match if the stored name starts with the unit name.
-                    if type(r) == "table" and r.schemaVersion and type(r.name) == "string"
-                        and r.name:sub(1, #n) == n and (r.name == n or r.name:sub(#n+1, #n+1) == " ") then
-                        r.capturedAt = time()
-                        break
-                    end
+        -- Stamp capturedAt at PLAYER_LEAVING_WORLD (fires before file write).
+        -- Also fire at PLAYER_LOGOUT as belt-and-suspenders.
+        local db = _G["WoWCoachCollectorDB"]
+        local n = UnitName and UnitName("player")
+        if db and db.characters and n then
+            for _, r in pairs(db.characters) do
+                if type(r) == "table" and r.schemaVersion and type(r.name) == "string"
+                    and r.name:sub(1, #n) == n and (r.name == n or r.name:sub(#n+1, #n+1) == " ") then
+                    r.capturedAt = time()
+                    break
                 end
             end
         end
