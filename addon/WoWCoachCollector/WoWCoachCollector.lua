@@ -1915,27 +1915,41 @@ frame:SetScript("OnEvent", function(_, event, unit)
     pending = true
 end)
 
--- The flush pump. Runs every THROTTLE_SECONDS to write a pending capture.
--- Uses OnUpdate on the frame when available; falls back to C_Timer on clients
--- where OnUpdate is not supported (some Forever builds). Both run the same
--- logic so the two do not race: whichever fires first clears pending.
-local function flushOnce()
-    if leaving then return end
-    if vitalsDue then
-        vitalsDue = vitalsDue - THROTTLE_SECONDS
-        if vitalsDue <= 0 then
-            vitalsDue = nil
-            collector.captureVitals()
-        end
+-- The flush pump. The modern Forever client passes elapsed = 0 to OnUpdate
+-- (confirmed by /wcc debug: pending stays true for the whole session while
+-- sinceFlush never reaches THROTTLE_SECONDS). C_Timer.NewTicker also silently
+-- stopped firing after some builds. The reliable primitive on the modern client
+-- is C_Timer.After, which reschedules itself; the probe addon uses the same
+-- pattern for its heartbeat. OnUpdate is kept as a belt-and-suspenders fallback
+-- for the classic-era client where C_Timer.After may be absent.
+
+local function schedulePump()
+    if C_Timer and C_Timer.After then
+        C_Timer.After(THROTTLE_SECONDS, function()
+            if not leaving then
+                if vitalsDue then
+                    vitalsDue = vitalsDue - THROTTLE_SECONDS
+                    if vitalsDue <= 0 then
+                        vitalsDue = nil
+                        collector.captureVitals()
+                    end
+                end
+                if pending then
+                    pending = false
+                    collector.capture()
+                end
+            end
+            schedulePump()
+        end)
+        return true
     end
-    if pending then
-        pending = false
-        collector.capture()
-    end
+    return false
 end
 
-local usingOnUpdate = false
-if frame.SetScript then
+local timerPumping = schedulePump()
+
+-- OnUpdate fallback for clients without C_Timer.After (Anniversary/classic-era).
+if not timerPumping and frame.SetScript then
     frame:SetScript("OnUpdate", function(_, elapsed)
         if leaving then return end
         if vitalsDue then
@@ -1951,21 +1965,6 @@ if frame.SetScript then
         sinceFlush = 0
         pending = false
         collector.capture()
-    end)
-    usingOnUpdate = true
-end
--- Belt-and-suspenders: a C_Timer ticker runs alongside OnUpdate on Forever
--- and is the sole pump on clients where OnUpdate is unavailable. It fires
--- every THROTTLE_SECONDS rather than every frame, so it is cheaper but
--- coarser. Already-captured fields (capturedAt, vitalsAt) prevent double
--- work if both fire in the same window.
-if C_Timer and C_Timer.NewTicker then
-    C_Timer.NewTicker(THROTTLE_SECONDS, function()
-        if not usingOnUpdate then flushOnce() return end
-        -- On clients with OnUpdate, the ticker acts as a watchdog: if
-        -- OnUpdate has stalled (pending set but not flushed after two ticks),
-        -- flush here instead.
-        if pending then flushOnce() end
     end)
 end
 
