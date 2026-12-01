@@ -1868,17 +1868,24 @@ frame:SetScript("OnEvent", function(_, event, unit)
         -- logout snapshot.
         leaving, pending, sinceFlush, bankIsOpen = true, false, 0, false
         vitalsDue = nil
-        -- Stamp capturedAt so the file is not stale when it is written at
-        -- logout. The C_Timer.After pump fires every THROTTLE_SECONDS but the
-        -- file write races it; a zero-delay timer queued here runs in the
-        -- same frame before the file is written, ensuring capturedAt is fresh.
-        -- captureVitals is not called here because UnitXPMax returns 0 during
-        -- teardown; only the timestamp is written.
-        if event == "PLAYER_LOGOUT" and C_Timer and C_Timer.After then
-            C_Timer.After(0, function()
-                local r = currentRecord()
-                if r then r.capturedAt = time() end
-            end)
+        -- Stamp capturedAt directly in the event handler before the file is
+        -- written. Deferred callbacks (C_Timer.After(0,...)) do not run before
+        -- SavedVariables are written on Forever's client (confirmed 2 December).
+        -- UnitName is still valid at PLAYER_LOGOUT even though UnitXPMax tears
+        -- down. Walk the characters table for the matching name: it avoids
+        -- rebuilding the key (which calls gameFlavor/GetBuildInfo) and works
+        -- on both clients regardless of how realm is currently encoded.
+        if event == "PLAYER_LOGOUT" then
+            local db = _G["WoWCoachCollectorDB"]
+            local n = UnitName and UnitName("player")
+            if db and db.characters and n then
+                for _, r in pairs(db.characters) do
+                    if type(r) == "table" and r.name == n then
+                        r.capturedAt = time()
+                        break
+                    end
+                end
+            end
         end
         return
     end

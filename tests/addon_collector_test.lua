@@ -713,7 +713,7 @@ check(record().moneyCopper == 333333, "nothing may be captured between leaving a
 frame:Fire("PLAYER_LOGOUT")
 frame:Tick(0)   -- zero-delay timer fires in the same tick
 check(record().moneyCopper == 333333, "PLAYER_LOGOUT must not write stale bag or money data")
-check(record().capturedAt == world.now, "but its zero-delay timer must stamp capturedAt")
+check(record().capturedAt == world.now, "but it must stamp capturedAt so the file is not stale")
 
 -- 5. Arriving back defers past the loading screen, then captures normally.
 -- The vitals (location, rest, money, XP) follow a second after arriving, ahead

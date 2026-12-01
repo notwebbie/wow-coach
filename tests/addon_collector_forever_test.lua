@@ -691,7 +691,12 @@ frame:Tick(10)
 check(record().subZone == "Razor Hill", "the subzone the hearth landed in must survive an instant logout")
 check(record().isResting == true, "and so must the rest state")
 check(record().vitalsAt == world.now, "the vitals say when they were read")
-check(record().capturedAt == field_capture,
+-- capturedAt is stamped at PLAYER_LOGOUT so the file always says when the
+-- character was last seen. The bags were NOT re-read (money/bag contents
+-- unchanged from field_capture), only the timestamp advanced.
+check(record().capturedAt == world.now,
+    "capturedAt is stamped at logout so the file is never stale")
+check(record().moneyCopper == world.money,
     "while the full capture the logout dropped stays dropped -- bags are not read at logout")
 
 -- A torn-down client must not write its zeros over the last good reading.
