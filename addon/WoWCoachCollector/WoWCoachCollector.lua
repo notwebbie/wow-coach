@@ -1798,10 +1798,31 @@ for _, event in ipairs(VITALS_EVENTS) do vitalsEvent[event] = true end
 -- closes it.
 local LEAVING_EVENTS = { "PLAYER_LEAVING_WORLD", "PLAYER_LOGOUT" }
 
+-- TRADE_SKILL_SHOW fires when the window opens, before the list is
+-- populated. On Forever, IsTradeSkillReady is false at that point and
+-- captureRecipes bails out, leaving the recipe list as whatever was last
+-- cached (Tovin, 1 December: Tailoring 90 showing no known recipes because
+-- the window was not open during the last full capture). TRADE_SKILL_LIST_UPDATE
+-- fires once the list is actually ready, so that is the right trigger.
+-- TRADE_SKILL_SHOW is kept only for CRAFT_SHOW's partner CRAFT_UPDATE.
+-- TRADE_SKILL_SHOW fires when the window opens, before the list is populated.
+-- On Forever, IsTradeSkillReady is false at that point and captureRecipes
+-- bails out, leaving the recipe list stale (Tovin, 1 December: Tailoring 90
+-- showing no known recipes). TRADE_SKILL_LIST_UPDATE fires once the list is
+-- actually ready, so that is the right trigger. TRADE_SKILL_SHOW is still
+-- registered so it can be caught below, but it no longer triggers a capture.
 local RECIPE_EVENTS = {
     "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE",
     "CRAFT_SHOW", "CRAFT_UPDATE",
 }
+-- Events that trigger a recipe capture. TRADE_SKILL_SHOW is excluded because
+-- the list is not yet populated when it fires on the modern client.
+local RECIPE_CAPTURE_EVENTS = {
+    "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE",
+    "CRAFT_SHOW", "CRAFT_UPDATE",
+}
+local recipeCaptureEvent = {}
+for _, event in ipairs(RECIPE_CAPTURE_EVENTS) do recipeCaptureEvent[event] = true end
 
 -- Bank events, handled apart from the snapshot because they are the only
 -- window in which the bank can be read at all. BANKFRAME_CLOSED is registered
@@ -1851,8 +1872,13 @@ frame:SetScript("OnEvent", function(_, event, unit)
     end
     if event == "PLAYER_ENTERING_WORLD" then leaving = false end
     if leaving then return end
-    if recipeEvent[event] then
+    if recipeCaptureEvent[event] then
         collector.captureRecipes()
+        return
+    end
+    if recipeEvent[event] then
+        -- registered but not a capture trigger (e.g. TRADE_SKILL_SHOW on
+        -- the modern client fires before IsTradeSkillReady is true)
         return
     end
     if bankEvent[event] then

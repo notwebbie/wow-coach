@@ -751,7 +751,11 @@ world.skill_header_expanded = true
 -- Recipes
 --------------------------------------------------------------------------------
 
+-- On Forever TRADE_SKILL_SHOW fires before the list is ready; the collector
+-- now waits for TRADE_SKILL_LIST_UPDATE. The 2.5.x stub sets trade_open
+-- immediately, so LIST_UPDATE fires after SHOW and captures the same data.
 frame:Fire("TRADE_SKILL_SHOW")
+frame:Fire("TRADE_SKILL_LIST_UPDATE")
 local recipes = record().recipes
 check(recipes and recipes.Alchemy, "trade skill capture should store under the profession")
 check(recipes and recipes.Alchemy and recipes.Alchemy.rank == 225, "profession rank should be stored")
