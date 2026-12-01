@@ -1883,7 +1883,11 @@ frame:SetScript("OnEvent", function(_, event, unit)
                     -- Guard against sub-tables (inventory items etc that also
                     -- have a "name" field). A character record always has a
                     -- schemaVersion field; item stacks do not.
-                    if type(r) == "table" and r.schemaVersion and r.name == n then
+                    -- UnitName at logout returns only the first name ("Tovin")
+                    -- but the stored name includes the surname ("Tovin Dawnhollow").
+                    -- Match if the stored name starts with the unit name.
+                    if type(r) == "table" and r.schemaVersion and type(r.name) == "string"
+                        and r.name:sub(1, #n) == n and (r.name == n or r.name:sub(#n+1, #n+1) == " ") then
                         r.capturedAt = time()
                         break
                     end
@@ -1993,7 +1997,23 @@ end
 -- /wcc debug — prints the capture state to the chat frame so the cause
 -- of a frozen capturedAt can be diagnosed without looking at files.
 SLASH_WOWCOACH1 = "/wcc"
-SlashCmdList["WOWCOACH"] = function()
+SlashCmdList["WOWCOACH"] = function(args)
+    if args == "names" then
+        local db = _G["WoWCoachCollectorDB"]
+        local n, sn = UnitName and UnitName("player") or nil, ""
+        print("|cff44ff44/wcc names:|r UnitName='" .. tostring(n) .. "' surname='" .. tostring(sn) .. "'")
+        if db and db.characters then
+            local count = 0
+            for k, r in pairs(db.characters) do
+                count = count + 1
+                if type(r) == "table" then
+                    local hasSchema = tostring(r.schemaVersion ~= nil)
+                    print("  [" .. count .. "] name=" .. tostring(r.name) .. " schema=" .. hasSchema)
+                end
+            end
+        end
+        return
+    end
     local record, flavor, interface, realm, name = currentRecord()
     if not record then
         print("|cffff4444WoWCoach debug:|r currentRecord() = nil")
