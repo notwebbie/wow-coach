@@ -1958,6 +1958,16 @@ local function schedulePump()
                     pending = false
                     collector.capture()
                 end
+                -- Capture recipes opportunistically when the profession
+                -- window is open. TRADE_SKILL_LIST_UPDATE does not fire
+                -- reliably on Forever's modern client, so the pump checks
+                -- every THROTTLE_SECONDS instead.
+                if has("C_TradeSkillUI.IsTradeSkillLinked") and
+                    not C_TradeSkillUI.IsTradeSkillLinked() and
+                    has("C_TradeSkillUI.IsTradeSkillReady") and
+                    C_TradeSkillUI.IsTradeSkillReady() then
+                    collector.captureRecipes()
+                end
             end
             schedulePump()
         end)
@@ -2022,6 +2032,10 @@ SlashCmdList["WOWCOACH"] = function(args)
         record.capturedAt = nil
         local ok = collector.capture()
         print("  capture() ok=" .. tostring(ok) .. " capturedAt=" .. tostring(record.capturedAt))
+        collector.captureRecipes()
+        local recipeCount = 0
+        if record.recipes then for _ in pairs(record.recipes) do recipeCount = recipeCount + 1 end end
+        print("  recipes captured: " .. recipeCount .. " profession(s)")
     end
 end
 collector.SCHEMA_VERSION = SCHEMA_VERSION
